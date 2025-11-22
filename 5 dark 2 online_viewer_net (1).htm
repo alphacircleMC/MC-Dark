@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<title>Magic Carpet - Dark Mode</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;color:#e0e0e0;background:#050505}
+
+/* Dark Gradient Background */
+.gradient-bg{background:radial-gradient(circle at top center, #1a1a1a 0%, #050505 100%); min-height: 100vh;}
+
+/* Glassmorphic Nav */
+.nav{padding:1.5rem 3rem;display:flex;justify-content:space-between;align-items:center;background:rgba(10,10,10,0.8);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,213,79,0.15);position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:1rem}
+.logo-text{font-size:1.5rem;font-weight:700;color:#fff;letter-spacing:-0.02em}
+
+/* Standard Buttons */
+.btn{padding:.75rem 1.75rem;background:linear-gradient(135deg,#FFD54F 0%,#FFB300 100%);color:#000;border:none;border-radius:12px;cursor:pointer;font-weight:700;transition:all .3s;box-shadow:0 4px 20px rgba(255,213,79,0.25)}
+.btn:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(255,213,79,0.4);filter:brightness(1.1)}
+
+/* REACTOR BUTTON CSS START */
+.btn-reactor {
+    position: relative;
+    background: transparent;
+    color: #FFD54F;
+    border: none;
+    padding: 1rem 3rem;
+    font-size: 1.2rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 999px;
+    cursor: pointer;
+    overflow: hidden;
+    z-index: 1;
+    box-shadow: 0 0 30px rgba(255, 213, 79, 0.15);
+    transition: all 0.4s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.btn-reactor::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: conic-gradient(from 0deg, transparent 0%, transparent 30%, #FFD54F 50%, transparent 70%, transparent 100%);
+    animation: rotate-btn 4s linear infinite;
+    z-index: -2;
+}
+.btn-reactor::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    background: #000;
+    border-radius: 999px;
+    z-index: -1;
+    box-shadow: inset 0 0 20px rgba(255, 213, 79, 0.2);
+}
+.btn-reactor span {z-index: 2; text-shadow: 0 0 10px rgba(255, 213, 79, 0.5);}
+.btn-reactor:hover {box-shadow: 0 0 50px rgba(255, 213, 79, 0.5); transform: scale(1.05); color: #FFF;}
+.btn-reactor:hover::before {animation-duration: 1.5s; background: conic-gradient(from 0deg, transparent 0%, transparent 10%, #FFF 50%, #FFD54F 55%, transparent 90%, transparent 100%);}
+.btn-reactor:hover span {text-shadow: 0 0 20px rgba(255, 213, 79, 0.9);}
+@keyframes rotate-btn { 0% {transform: rotate(0deg);} 100% {transform: rotate(360deg);} }
+
+.container{max-width:1400px;margin:0 auto;padding:2rem}
+
+/* Dark Cards & Sections */
+.header-section, .card, .section, .score-card, .product-fit-section, .action-box, .obs-section, .loading-box {
+    background: #111;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 24px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+.profile-top{display:flex;justify-content:space-between;align-items:flex-start;gap:2rem}
+.profile-avatar{width:80px;height:80px;background:linear-gradient(135deg,#FFD54F,#FFC107);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;color:#000;font-weight:800;margin-bottom:1rem;box-shadow:0 0 20px rgba(255,213,79,0.4)}
+.profile-name{font-size:2.5rem;font-weight:800;margin-bottom:.25rem;color:#fff;letter-spacing:-0.03em}
+.profile-title{font-size:1.1rem;color:#888;margin-bottom:1rem}
+.meta-items{display:flex;gap:1.5rem;flex-wrap:wrap}
+.meta-item{display:flex;align-items:center;gap:.5rem;color:#aaa;font-weight:500}
+
+.two-col{display:grid;grid-template-columns:350px 1fr;gap:2rem;margin-bottom:2rem}
+
+/* Score Card Specifics */
+.score-card{background:linear-gradient(145deg, #151515, #0a0a0a); border: 1px solid rgba(255,213,79,0.15); position:relative; overflow:hidden}
+
+/* REACTOR CORE CSS */
+.reactor-container {width: 200px; height: 200px; margin: 2rem auto; position: relative; display: flex; align-items: center; justify-content: center;}
+.reactor-ring {position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0%, #FFD54F 40%, #FFC107 60%, #FF6F00 80%, transparent 100%); animation: spin 2s linear infinite; filter: blur(12px); opacity: 0.8;}
+.reactor-ring-2 {position: absolute; inset: 10px; border-radius: 50%; border: 2px solid rgba(255, 213, 79, 0.3); box-shadow: 0 0 30px rgba(255, 193, 7, 0.5), inset 0 0 20px rgba(255, 193, 7, 0.2);}
+.reactor-inner {position: absolute; inset: 15px; background: #0a0a0a; border-radius: 50%; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 0 40px rgba(0,0,0,1); border: 1px solid rgba(255, 255, 255, 0.05);}
+.score-value-glow {font-size: 4.5rem; font-weight: 900; line-height: 1; background: linear-gradient(180deg, #FFF 0%, #FFD54F 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 40px rgba(255, 213, 79, 0.8); animation: pulse-text 2s ease-in-out infinite;}
+@keyframes spin { 0% {transform: rotate(0deg);} 100% {transform: rotate(360deg);} }
+@keyframes pulse-text { 0%, 100% {filter: drop-shadow(0 0 15px rgba(255, 213, 79, 0.5));} 50% {filter: drop-shadow(0 0 35px rgba(255, 213, 79, 1)); transform: scale(1.02);} }
+
+.score-max{font-size:1.2rem;opacity:.7;color:#FFD54F;font-weight:600}
+.score-factors{margin-top:2rem}
+.score-factor{display:flex;justify-content:space-between;padding:.75rem 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:.9rem; color:#ccc}
+
+.card-header{display:flex;align-items:center;gap:.75rem;margin-bottom:1.5rem}
+.card-title{font-size:1.3rem;font-weight:700;color:#fff}
+.summary-section{margin-bottom:1.5rem}
+.summary-label{font-size:.85rem;color:#666;font-weight:600;margin-bottom:.5rem; text-transform:uppercase; letter-spacing:0.05em}
+.summary-value{color:#e0e0e0;font-weight:500}
+.summary-list{list-style:none;padding-left:0}
+.summary-list li{padding:.5rem 0 .5rem 1.5rem;position:relative;color:#ccc}
+.summary-list li:before{content:'•';position:absolute;left:0;color:#FFD54F;font-weight:700}
+
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-bottom:1.5rem}
+.stat-box{background:rgba(255,255,255,0.03);padding:1rem;border-radius:12px;text-align:center;border:1px solid rgba(255,255,255,0.05)}
+.stat-box-value{font-size:2rem;font-weight:800;color:#FFD54F;display:block;margin-bottom:.25rem}
+.stat-box-label{font-size:.85rem;color:#888;font-weight:500}
+
+.topic-tags{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:1.5rem}
+.topic-tag{padding:.5rem 1rem;background:rgba(255, 213, 79, 0.1);border:1px solid rgba(255, 213, 79, 0.2);border-radius:20px;font-size:.85rem;font-weight:600;color:#FFD54F}
+
+.recent-post{background:rgba(255, 213, 79, 0.05);padding:1.25rem;border-radius:14px;border-left:4px solid #FFD54F}
+.post-label{font-size:.85rem;font-weight:700;color:#FFD54F;margin-bottom:.5rem}
+.post-text{color:#ccc;font-size:.95rem;line-height:1.6;font-style:italic}
+
+.section-header{display:flex;align-items:center;gap:1rem;margin-bottom:2rem}
+.section-icon{font-size:2rem}
+.section-title{font-size:1.75rem;font-weight:700; color:#fff}
+
+.news-item{padding:1.5rem;background:#151515;border-radius:14px;margin-bottom:1rem;border:1px solid rgba(255,255,255,0.05); transition: transform 0.2s}
+.news-item:hover{background:#1a1a1a; border-color:rgba(255,213,79,0.1)}
+.news-header{display:flex;justify-content:space-between;margin-bottom:.75rem}
+.news-source{font-size:.85rem;color:#FFD54F;font-weight:700}
+.news-date{font-size:.8rem;color:#666;font-weight:600}
+.news-title{font-weight:700;margin-bottom:.5rem; color:#fff}
+.news-summary{color:#aaa;line-height:1.6;font-size:.95rem}
+
+.approach-tabs{display:flex;gap:.5rem;margin-bottom:2rem;flex-wrap:wrap}
+.approach-tab{padding:.6rem 1.25rem;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:20px;font-size:.85rem;font-weight:600;color:#aaa;cursor:pointer}
+.approach-tab.active{background:linear-gradient(135deg,#FFD54F,#FFC107);color:#000;border-color:transparent}
+
+.approach-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:2rem}
+.dos-section{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);padding:1.5rem;border-radius:14px}
+.donts-section{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);padding:1.5rem;border-radius:14px}
+.dos-donts-header{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem;font-weight:700;font-size:1.1rem}
+.dos-section .dos-donts-header{color:#10b981}
+.donts-section .dos-donts-header{color:#ef4444}
+.dos-donts-list{list-style:none;padding:0}
+.dos-donts-list li{padding:.6rem 0 .6rem 1.75rem;position:relative;color:#ddd;font-size:.95rem}
+.dos-section li:before{content:'✓';position:absolute;left:0;color:#10b981;font-weight:700;font-size:1.1rem}
+.donts-section li:before{content:'✗';position:absolute;left:0;color:#ef4444;font-weight:700;font-size:1.1rem}
+
+.framework-selector{display:flex;align-items:center;gap:1rem;margin-bottom:2rem}
+.framework-dropdown{padding:.6rem 1.25rem;border:1px solid rgba(255,213,79,0.3);border-radius:10px;background:#000;color:#fff;font-weight:600;cursor:pointer;outline:none}
+
+.starter-card{background:rgba(255, 213, 79, 0.03);padding:1.75rem;border-radius:16px;margin-bottom:1.25rem;border:1px solid rgba(255, 213, 79, 0.1)}
+.starter-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.starter-label{font-size:.8rem;font-weight:700;color:#FFD54F;text-transform:uppercase; letter-spacing: 0.05em}
+.listen-btn{padding:.5rem 1.25rem;background:linear-gradient(135deg,#FFD54F,#FFC107);color:#000;border:none;border-radius:8px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:.5rem}
+.starter-text{color:#fff;line-height:1.7;font-weight:500;margin-bottom:.75rem;font-size:1.05rem}
+.why-works{background:#1a1a1a;padding:1rem;border-radius:10px;margin-top:1rem;border:1px solid rgba(255,255,255,0.05)}
+.why-label{font-size:.8rem;font-weight:700;color:#888;margin-bottom:.5rem}
+.why-list{list-style:none;padding:0}
+.why-list li{padding:.35rem 0 .35rem 1.25rem;position:relative;color:#aaa;font-size:.9rem}
+.why-list li:before{content:'✓';position:absolute;left:0;color:#10b981;font-size:.9rem}
+.cialdini-tag{display:inline-block;padding:.35rem .75rem;background:rgba(255, 213, 79, 0.15);color:#FFD54F;border:1px solid rgba(255,213,79,0.3);border-radius:8px;font-size:.75rem;font-weight:700;text-transform:uppercase}
+
+.objection-card{background:#111;padding:1.75rem;border-radius:14px;margin-bottom:1.5rem;border:1px solid rgba(255,255,255,0.08)}
+.obj-header{display:flex;justify-content:space-between;margin-bottom:1rem}
+.obj-number{background:rgba(239,68,68,0.1);color:#ef4444;padding:.4rem .8rem;border-radius:8px;font-weight:700;font-size:.85rem}
+.obj-title{font-weight:700;margin-bottom:1rem;padding:1rem;background:rgba(239,68,68,0.05);border-left:4px solid #ef4444;border-radius:8px; color:#fff}
+.counter-section{background:rgba(16,185,129,0.05);padding:1.25rem;border-radius:10px;border-left:4px solid #10b981;margin-bottom:1rem}
+.counter-label{font-weight:700;color:#10b981;margin-bottom:.75rem;font-size:.9rem}
+.counter-text{color:#ddd;line-height:1.7}
+
+.timing-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:2rem}
+.timing-card{background:rgba(255,255,255,0.03);padding:1.75rem;border-radius:14px;border:1px solid rgba(255,255,255,0.05)}
+.timing-icon{font-size:2rem;margin-bottom:1rem}
+.timing-title{font-weight:700;margin-bottom:.75rem;font-size:1.1rem; color:#fff}
+.timing-list{list-style:none;padding:0}
+.timing-list li{padding:.5rem 0 .5rem 1.5rem;position:relative;color:#aaa;font-size:.95rem}
+.timing-list li:before{content:'•';position:absolute;left:0;color:#FFD54F;font-weight:700}
+
+.action-box{background:linear-gradient(135deg,#151515,#000);color:white;padding:2.5rem;border-radius:20px;margin-bottom:2rem; border:1px solid rgba(255,213,79,0.2)}
+.action-title{font-size:1.75rem;font-weight:700;margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem; color:#fff}
+.action-content{font-size:1.05rem;line-height:1.8;margin-bottom:1.5rem; color:#ccc}
+
+.obs-section{background:#111;border:1px solid rgba(255,213,79,0.2);border-radius:20px;padding:2.5rem;margin-bottom:2rem}
+.obs-input{width:100%;padding:1rem;border:1px solid #333;border-radius:12px;font-size:1rem;resize:vertical;min-height:100px;background:#050505;font-family:'Inter',sans-serif; color:#fff}
+.obs-input:focus{outline:none;border-color:#FFD54F}
+.add-obs-btn{padding:.75rem 1.5rem;background:linear-gradient(135deg,#FFD54F,#FFC107);color:#000;border:none;border-radius:12px;font-weight:700;cursor:pointer;margin-top:.75rem}
+.obs-list{margin-top:2rem}
+.obs-item{background:#1a1a1a;padding:1.25rem;border-radius:14px;margin-bottom:1rem;border-left:4px solid #10b981}
+.obs-time{font-size:.8rem;color:#666;margin-bottom:.5rem;font-weight:600}
+.obs-text{color:#ddd;line-height:1.6;font-weight:500}
+
+.pdf-btn{padding:1.25rem 2.5rem;background:linear-gradient(135deg,#10b981,#059669);color:white;border:none;border-radius:16px;font-weight:700;cursor:pointer;font-size:1.1rem;width:100%;margin-top:2rem; box-shadow:0 4px 20px rgba(16,185,129,0.3)}
+
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(8px)}
+.modal{background:#151515;border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:2.5rem;max-width:600px;width:90%;max-height:85vh;overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.5)}
+.modal h2{font-size:1.75rem;font-weight:700;margin-bottom:.5rem; color:#fff}
+.modal p{color:#aaa;margin-bottom:2rem;font-size:.95rem}
+.modal-actions{display:flex;gap:1rem;margin-top:2rem}
+.modal-btn{flex:1;padding:1rem;border:none;border-radius:12px;font-weight:600;cursor:pointer}
+.modal-btn-primary{background:linear-gradient(135deg,#FFD54F,#FFC107);color:#000}
+.modal-btn-secondary{background:#333;color:#fff}
+
+.file-upload{border:2px dashed rgba(255,213,79,.3);border-radius:16px;padding:3rem 2rem;text-align:center;background:rgba(255,249,230,.02);cursor:pointer;margin:1.5rem 0}
+.upload-icon{font-size:3rem;margin-bottom:1rem}
+.upload-text{font-size:1.1rem;font-weight:600;color:#ddd;margin-bottom:.5rem}
+
+.hero{max-width:1200px;margin:0 auto;padding:4rem 2rem 6rem;text-align:center;position:relative;z-index:1}
+.hero h1{font-size:4rem;font-weight:800;margin-bottom:1.5rem;line-height:1.15; color:#fff}
+.hero h1 span {background: linear-gradient(120deg, #FFD54F 0%, #FFF8E1 50%, #B8860B 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 30px rgba(255, 213, 79, 0.3);}
+.hero p{font-size:1.35rem;color:#aaa;margin-bottom:3rem}
+
+.search-box{display:flex;gap:1rem;padding:.75rem;background:#111;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.3);border:1px solid rgba(255,213,79,.3)}
+.search-input{flex:1;border:none;outline:none;font-size:1.1rem;padding:0 1rem;font-weight:500;background:transparent;color:#fff}
+
+.loading-screen{min-height:100vh;display:flex;align-items:center;justify-content:center; background: #000}
+.loading-box{max-width:800px;width:90%;background:#111;border-radius:28px;padding:3rem;box-shadow:0 20px 60px rgba(255,213,79,.15); border:1px solid rgba(255,213,79,0.2)}
+/* GLOWING PROGRESS BAR */
+.progress-bar-container{height:8px;background:#333;border-radius:999px;margin:2rem 0 1rem;overflow:hidden}
+.progress-bar{
+    height:100%;
+    background:linear-gradient(90deg, #FFD54F, #FFC107, #FF6F00);
+    border-radius:999px;
+    transition:width .3s;
+    box-shadow: 0 0 20px rgba(255, 213, 79, 0.6), 0 0 40px rgba(255, 111, 0, 0.4);
+}
+
+@media(max-width:768px){
+.nav{padding:1rem 1.5rem;flex-wrap:wrap}
+.logo-text{font-size:1.25rem}
+.container{padding:1rem}
+.hero h1{font-size:2rem;line-height:1.2}
+.hero p{font-size:1rem}
+.search-box{flex-direction:column;padding:1rem}
+.search-input{font-size:1rem;padding:.75rem}
+.cta-button{width:100%;padding:1rem}
+.two-col{grid-template-columns:1fr}
+.profile-name{font-size:1.5rem}
+.profile-title{font-size:1rem}
+.meta-items{gap:1rem}
+.score-card{padding:1.5rem}
+.score-circle{width:120px;height:120px}
+.score-value{font-size:3rem}
+.card{padding:1.5rem}
+.section{padding:1.5rem}
+.section-title{font-size:1.35rem}
+.approach-grid{grid-template-columns:1fr}
+.timing-grid{grid-template-columns:1fr}
+.starter-card{padding:1.25rem}
+.starter-text{font-size:.95rem}
+.listen-btn{padding:.5rem 1rem;font-size:.85rem}
+.objection-card{padding:1.25rem}
+.obs-section{padding:1.5rem}
+.obs-input{font-size:.95rem}
+.action-box{padding:1.75rem}
+.action-title{font-size:1.35rem;flex-direction:column;align-items:flex-start}
+.action-content{font-size:.95rem}
+.modal{width:95%;padding:1.5rem;max-height:90vh}
+.modal h2{font-size:1.35rem}
+.loading-box{padding:2rem}
+.header-section{padding:1.5rem}
+.profile-top{flex-direction:column;gap:1rem}
+.profile-avatar{width:60px;height:60px;font-size:1.5rem}
+.stats-grid{grid-template-columns:1fr}
+.topic-tags{gap:.5rem}
+.topic-tag{padding:.4rem .8rem;font-size:.8rem}
+.news-item{padding:1rem}
+.approach-tab{padding:.5rem 1rem;font-size:.8rem}
+.dos-section,.donts-section{padding:1rem}
+.framework-selector{flex-direction:column;align-items:flex-start;gap:.75rem}
+.framework-dropdown{width:100%}
+.why-works{padding:.75rem}
+.counter-section{padding:1rem}
+.timing-card{padding:1.25rem}
+.did-you-know{padding:1.25rem}
+.loading-step{padding:1rem;flex-wrap:wrap}
+.step-icon-loading{width:40px;height:40px;font-size:1.35rem}
+.step-label{font-size:.85rem}
+.step-status{font-size:.75rem;padding:.25rem .5rem}
+}
+@media(max-width:480px){
+.hero h1{font-size:1.75rem}
+.stat-box-value{font-size:1.5rem}
+.score-value{font-size:2.5rem}
+.profile-name{font-size:1.35rem}
+.section-title{font-size:1.2rem}
+.action-box{padding:1.5rem}
+.obs-section{padding:1.25rem}
+.card{padding:1.25rem}
+.section{padding:1.25rem}
+.starter-header{flex-direction:column;align-items:flex-start;gap:.75rem}
+.listen-btn{width:100%}
+.obj-header{flex-direction:column;align-items:flex-start;gap:.5rem}
+.news-header{flex-direction:column;gap:.5rem}
+}
+
+
+.loading-step{display:flex;align-items:center;gap:1rem;padding:1.25rem;border-radius:14px;margin-bottom:.75rem;background:#1a1a1a;transition:all .3s; border:1px solid rgba(255,255,255,0.05)}
+.loading-step.active{background:rgba(255, 213, 79, 0.1);border:1px solid rgba(255, 213, 79, 0.3)}
+.loading-step.complete{background:rgba(16, 185, 129, 0.1);border:1px solid rgba(16, 185, 129, 0.2)}
+.step-icon-loading{font-size:1.75rem;width:50px;height:50px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#222;border:2px solid #333}
+.step-icon-loading.active{border-color:#FFD54F;animation:pulse 2s infinite; color:#FFD54F}
+.step-icon-loading.complete{background:#10b981;border-color:#10b981; color:#000}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.step-label{flex:1;font-weight:600;color:#ddd;font-size:.95rem}
+.step-label.pending{color:#555}
+.step-status{font-size:.85rem;font-weight:600;padding:.35rem .75rem;border-radius:8px;background:#222; color:#888}
+.step-status.pending{color:#555;background:#1a1a1a}
+.step-status.active{color:#FFD54F;background:rgba(255, 213, 79, 0.1)}
+.step-status.complete{color:#10b981;background:rgba(16, 185, 129, 0.1)}
+.did-you-know{margin-top:2.5rem;padding:1.5rem;background:linear-gradient(135deg,rgba(255, 213, 79, 0.1),rgba(255, 179, 0, 0.05));border-radius:16px;border:1px solid rgba(255, 213, 79, 0.2)}
+.did-you-know-title{font-weight:700;margin-bottom:.75rem;color:#FFD54F;font-size:1.05rem;display:flex;align-items:center;gap:.5rem}
+.did-you-know-text{color:#ccc;line-height:1.6;font-size:.95rem}
+
+/* UPDATED PRODUCT FIT SECTION STYLES */
+.product-fit-section{background: #111; border:1px solid rgba(255,255,255,0.08); border-radius: 24px; padding: 2.5rem; margin-bottom: 2rem; box-shadow: 0 4px 24px rgba(0,0,0,0.4);}
+.fit-score-container {text-align: center; margin-bottom: 2.5rem;}
+.fit-score-value-lg {font-size: 5rem; font-weight: 900; color: #FFD54F; line-height: 1; text-shadow: 0 0 30px rgba(255, 213, 79, 0.4);}
+.fit-score-label {color: #888; font-size: 1.1rem; margin-top: 0.5rem;}
+.fit-stars {font-size: 2rem; color: #FFD54F; margin-top: 0.5rem; text-shadow: 0 0 10px rgba(255, 213, 79, 0.5);}
+.fit-match-text {color: #10b981; font-weight: 700; margin-top: 0.5rem; font-size: 1.1rem; text-shadow: 0 0 15px rgba(16, 185, 129, 0.3);}
+
+.product-fit-grid {display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem;}
+.fit-col-card {background: #161616; border-radius: 16px; padding: 2rem; border: 1px solid rgba(255,255,255,0.05);}
+.fit-col-header {display: flex; align-items: center; gap: 0.75rem; font-weight: 700; font-size: 1.1rem; color: #fff; margin-bottom: 1.5rem;}
+
+/* Pain Mapping Brackets */
+.mapping-item {display: flex; margin-bottom: 1.5rem; min-height: 60px;}
+.mapping-bracket {width: 4px; background: linear-gradient(180deg, #FFD54F 0%, #FFB300 100%); border-radius: 4px; margin-right: 1.2rem; box-shadow: 0 0 15px rgba(255, 213, 79, 0.3);}
+.mapping-content {display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 1rem;}
+.mapping-left {color: #999; font-size: 0.9rem; width: 45%; line-height: 1.4;}
+.mapping-arrow {color: #FFD54F; font-size: 1.2rem;}
+.mapping-right {color: #fff; font-weight: 600; font-size: 0.95rem; width: 45%; line-height: 1.4;}
+
+/* Value List */
+.value-item {margin-bottom: 1.5rem;}
+.value-label {display: block; font-weight: 700; color: #fff; margin-bottom: 0.25rem; font-size: 0.95rem;}
+.value-text {color: #ccc; font-size: 0.95rem; line-height: 1.5;}
+
+.btn-product-setup{background:#000 !important;color:#FFD54F !important;border:2px solid #FFD54F !important;font-weight:800 !important;font-size:1.05rem !important;padding:.85rem 2rem !important;box-shadow:0 0 15px rgba(255,213,79,0.2) !important;position:relative;overflow:hidden}
+.btn-product-setup:hover{background:#111 !important;transform:translateY(-3px) !important;box-shadow:0 0 25px rgba(255,213,79,0.4) !important}
+.btn-product-setup::before{content:'✨ NEW';position:absolute;top:-8px;right:-8px;background:linear-gradient(135deg,#FFD54F,#FFC107);color:#000;font-size:.7rem;padding:.25rem .5rem;border-radius:8px;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+
+@media(max-width: 768px) {
+    .product-fit-grid {grid-template-columns: 1fr;}
+}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect}=React;
+const CialdiniPrinciples={RECIPROCITY:'Reciprocity',COMMITMENT:'Commitment & Consistency',SOCIAL_PROOF:'Social Proof',AUTHORITY:'Authority',LIKING:'Liking',SCARCITY:'Scarcity'};
+const SalesFrameworks={
+SPIN:{name:'SPIN Selling',description:'Focus on Situation, Problem, Implication, and Need-payoff questions.'},
+NEAT:{name:'NEAT Selling',description:'Qualify leads based on Need, Economic impact, Access to authority, and Timeline.'},
+MEDDIC:{name:'MEDDIC',description:'The sales methodology for qualifying enterprise sales leads.'},
+LEAD:{name:'L-E-A-D',description:'Locate, Engage, Align, Drive.'},
+CLOSE:{name:'C-L-O-S-E',description:'Connect, Listen, Offer, Show, Earn.'},
+PITCH:{name:'P-I-T-C-H',description:'Prepare, Identify, Tailor, Convey, Handle.'},
+VALUE:{name:'V-A-L-U-E',description:'Verify, Add, Link, Uncover, Empower.'},
+DEAL:{name:'D-E-A-L',description:'Diagnose, Evaluate, Address, Lock.'},
+TRACK:{name:'T-R-A-C-K',description:'Target, Review, Analyze, Correct, Keep KPIs Visible.'},
+TRUST:{name:'T-R-U-S-T',description:'Tell, Reveal, Use, Secure.'},
+BOOST:{name:'B-O-O-S-T',description:'Break down, Outline, Optimize, Secure.'},
+RENEW:{name:'R-E-N-E-W',description:'Revise, Evaluate, Nurture, Empathize, Win.'}
+};
+const FrameworkStarters={
+SPIN:[
+{label:'Situation Question',text:'Brian, help me understand your current security infrastructure - how many subsidiaries are you managing security for across Warner Music, and what systems are you using to coordinate access management?',why:['Opens with a diagnostic question about their situation','Shows genuine interest in understanding their complexity','Sets up the problem discovery phase','Non-threatening information gathering'],cialdini:CialdiniPrinciples.AUTHORITY},
+{label:'Problem/Implication',text:'Given the M&A activity and 40+ entities you mentioned at RSA, what challenges does that create for maintaining consistent security policies? If that complexity continues, how might it impact your ability to respond quickly to threats?',why:['Identifies the core problem (M&A complexity)','Explores implications of the problem','Makes them recognize the cost of inaction','Uses their own words from conference'],cialdini:CialdiniPrinciples.COMMITMENT}
+],
+NEAT:[
+{label:'Need Identification',text:'Brian, with Warner Music\'s recent $200M tech investment and your expanding portfolio, what specific identity management gaps are you looking to address this quarter?',why:['Directly qualifies the need','References budget availability','Time-bound question (this quarter)','Positions around stated priorities'],cialdini:CialdiniPrinciples.SCARCITY},
+{label:'Economic Impact',text:'When you think about the cost of managing 40+ separate security systems - both in licensing and the team hours spent - what would a 40% reduction in that complexity mean for your budget and your team\'s ability to focus on strategic initiatives?',why:['Quantifies economic impact','Addresses both cost and efficiency','Links to strategic value','Makes ROI tangible'],cialdini:CialdiniPrinciples.RECIPROCITY}
+],
+MEDDIC:[
+{label:'Metrics',text:'Brian, what metrics are you currently tracking for identity management across your portfolio? If we could reduce security integration time by 50% during M&A, how would that impact your quarterly objectives?',why:['Focuses on quantifiable metrics','Establishes baseline for success','Links to their goals','Creates measurable value proposition'],cialdini:CialdiniPrinciples.AUTHORITY},
+{label:'Champion',text:'I saw you presented at RSA on zero-trust architecture - your perspective on human-centric security really resonated. Who else on your team is passionate about streamlining the security stack?',why:['Positions him as the champion','Flatters his thought leadership','Identifies other stakeholders','Builds coalition within org'],cialdini:CialdiniPrinciples.LIKING}
+],
+LEAD:[
+{label:'Locate & Engage',text:'Hi Brian, I noticed your LinkedIn activity around M&A security challenges - you\'re clearly at the forefront of this issue in entertainment. I\'d love to show you how three other CISOs in your space solved the 40+ entity problem.',why:['Locates him as the right person','Engages with social proof','References his visible pain point','Offers immediate value'],cialdini:CialdiniPrinciples.SOCIAL_PROOF},
+{label:'Align & Drive',text:'Based on your RSA presentation on zero-trust, it sounds like your vision aligns perfectly with our approach to unified identity management. Would next Tuesday work for a 20-minute call to explore how Universal Music streamlined their security post-acquisition?',why:['Aligns solution to his vision','Drives to specific next step','Low commitment ask','Uses peer example'],cialdini:CialdiniPrinciples.COMMITMENT}
+],
+CLOSE:[
+{label:'Connect',text:'Brian, I\'ve been following your work on security culture at Warner Music - your podcast interview was excellent. The human-centric approach you mentioned is exactly what\'s missing in most identity solutions.',why:['Connects personally through his content','Shows genuine interest','Mirrors his language','Builds rapport'],cialdini:CialdiniPrinciples.LIKING},
+{label:'Listen & Offer',text:'What I\'m hearing from entertainment CISOs is that M&A creates security nightmares. Can you walk me through what the integration looked like when Warner acquired 300 Entertainment? I may have a solution that addresses exactly that.',why:['Listens first before pitching','Shows industry knowledge','Makes it consultative','Offers help, not product'],cialdini:CialdiniPrinciples.RECIPROCITY}
+],
+PITCH:[
+{label:'Prepare & Identify',text:'Brian, I prepared something specific for Warner Music after reviewing your M&A activity and RSA presentation. I identified that managing 40+ security systems is costing you significant team bandwidth - does that resonate?',why:['Shows preparation and research','Identifies specific problem','Asks for validation','Demonstrates relevance'],cialdini:CialdiniPrinciples.AUTHORITY},
+{label:'Tailor & Convey',text:'Given your focus on zero-trust and human-centric security, here\'s what\'s interesting: our identity consolidation platform reduced Universal Music\'s security complexity by 45% while actually improving their security posture. Want to see how?',why:['Tailors to his specific interests','Conveys value through example','Uses peer comparison','Ends with easy yes'],cialdini:CialdiniPrinciples.SOCIAL_PROOF}
+],
+VALUE:[
+{label:'Verify & Add',text:'Brian, let me verify I understand your situation - you\'re managing security across 40+ entities after multiple acquisitions, and each one has its own identity system. Is that accurate? Because I\'d love to add some perspective on how others solved this.',why:['Verifies understanding first','Shows active listening','Adds value through insights','Consultative approach'],cialdini:CialdiniPrinciples.AUTHORITY},
+{label:'Link & Uncover',text:'The challenge you mentioned at RSA about M&A complexity - let me link that to something: when Sony Music faced the same issue, they uncovered that 60% of their security team\'s time was spent on access management alone. Sound familiar?',why:['Links to known pain point','Uncovers hidden costs','Uses industry example','Makes problem tangible'],cialdini:CialdiniPrinciples.SOCIAL_PROOF}
+],
+DEAL:[
+{label:'Diagnose',text:'Brian, help me diagnose the current state - when Warner acquires a new entity, how long does it typically take to integrate their security systems? And what\'s the team impact during that time?',why:['Diagnostic approach','Quantifies timeline','Explores team impact','Uncovers hidden costs'],cialdini:CialdiniPrinciples.AUTHORITY},
+{label:'Evaluate & Address',text:'Based on what you shared, let\'s evaluate the cost: if integration takes 6 months per acquisition, and you\'re doing 3-4 deals per year, that\'s significant. We can address that by cutting integration time to 6 weeks. Worth exploring?',why:['Evaluates real costs','Addresses specific solution','Quantifies improvement','Easy next step'],cialdini:CialdiniPrinciples.COMMITMENT}
+],
+TRACK:[
+{label:'Target Metrics',text:'Brian, what are your target KPIs for security efficiency this quarter? I ask because we typically track integration time, team hours, and security incidents - and we\'ve seen 40-50% improvements across all three.',why:['Focuses on metrics','Aligns with goals','Provides benchmarks','Quantifiable value'],cialdini:CialdiniPrinciples.AUTHORITY},
+{label:'Review & Analyze',text:'Looking at your recent M&A activity, let\'s analyze: each acquisition adds complexity. If we could help you track security posture across all entities in one dashboard while reducing overhead, would that align with your objectives?',why:['Reviews their situation','Analyzes the impact','Offers specific solution','Links to objectives'],cialdini:CialdiniPrinciples.COMMITMENT}
+],
+TRUST:[
+{label:'Tell & Reveal',text:'Brian, I want to be transparent with you - implementing our solution typically takes 6-8 months, and there will be change management involved. But here\'s what I can reveal: every entertainment CISO we\'ve worked with says the transformation was worth it.',why:['Builds trust through honesty','Reveals both pros and cons','Shows authenticity','Uses social proof'],cialdini:CialdiniPrinciples.AUTHORITY},
+{label:'Use & Secure',text:'Can I share how Universal Music used our platform to secure their post-M&A environment? Their CISO had the same concerns you mentioned about integration complexity, and the approach they took might resonate with you.',why:['Uses real example','Secures credibility','Addresses concerns','Peer-to-peer positioning'],cialdini:CialdiniPrinciples.SOCIAL_PROOF}
+],
+BOOST:[
+{label:'Break Down',text:'Let\'s break down the M&A security challenge - you have 40+ entities, each with different identity systems, policies, and access controls. That\'s creating bottlenecks in three areas: integration time, security gaps, and team bandwidth. Does that capture it?',why:['Breaks down complexity','Organized analysis','Shows understanding','Validates with them'],cialdini:CialdiniPrinciples.AUTHORITY},
+{label:'Optimize & Secure',text:'Here\'s how we optimize and secure that: consolidate all identity management into one platform, maintain individual entity compliance, and reduce your team\'s workload by 40%. Sound like it addresses your needs?',why:['Clear optimization path','Addresses security concern','Quantifies benefit','Asks for buy-in'],cialdini:CialdiniPrinciples.COMMITMENT}
+],
+RENEW:[
+{label:'Revise Approach',text:'Brian, based on your RSA presentation, it sounds like you\'re ready to revise the traditional approach to M&A security. Instead of bolting on more tools, what if you could actually simplify while improving security posture?',why:['Acknowledges their thinking','Revises old approach','Positions innovation','Makes them the visionary'],cialdini:CialdiniPrinciples.COMMITMENT},
+{label:'Empathize & Win',text:'I empathize with the pressure of managing 40+ security environments - that\'s why I wanted to reach out. Companies like Universal and Sony have won back significant team bandwidth and budget by taking this approach. Want to explore if it fits Warner Music?',why:['Shows empathy','Uses social proof','Low-pressure ask','Collaborative tone'],cialdini:CialdiniPrinciples.SOCIAL_PROOF}
+]
+};
+const MOCK_DATA={
+prospect:{name:'Brian DiPietro',title:'Chief Information Security Officer',company:'Warner Music Group',location:'New York, NY',tenure:'3 years at Warner Music'},
+warmCallScore:87,
+profileSummary:{currentRole:'Global CSO @ Warner Music Group',tenure:'3 years (since March 2021)',previousExperience:['Dep. in Head of Information Security (Spotify, BMW) - Fund','Fluent in Italian, proficient in French','Global Head of Identity and Access Management'],linkedinActivity:{posts:18,engagement:160},topTopics:['Zero-trust architecture','Identity management','Cybersecurity culture','Tech building']},
+recentPost:'The future of security isn\'t about better walls; it\'s about better integration and human-centric design.',
+conversationStarters:[{label:'Recent Activity',text:'Hi Brian, I listened to your recent cybersecurity podcast where you emphasized culture as a critical pillar of a holistic approach to risk management - your point about human-centric design really stood out. I\'d love to get your perspective on how we\'re helping entertainment companies like yours evolve their approach to security integration with our new Identity consolidation platform that cuts complexity in half.',why:['Shows genuine interest in his thought leadership','Uses his own words/philosophy back to him ("culture")','Hints at a new solution without being pushy','Demonstrates relevance (from entertainment industry)'],cialdini:CialdiniPrinciples.AUTHORITY},{label:'M&A Confluence Follow-up',text:'Hi Brian, I saw you presented at the RSA Conference 2025 - impressive! Given Warner Music\'s acquisition trajectory and your expertise in managing complex security portfolios, I thought this would be a timely discussion about our approach to unifying identity access management across post-M&A entities. Would you have 20 minutes next week to explore this?',why:['Shows genuine respect for his work at conferences','Addresses a real pain point (M&A security complexity)','Low-commitment ask (just 20 minutes)','Frames the conversation around HIS needs, not a pitch'],cialdini:CialdiniPrinciples.SOCIAL_PROOF}],
+psychologyApproach:{dos:['DO emphasize technical credibility and industry examples','Provide industry security benchmarks or 3rd party research','Acknowledge unique challenges of entertainment industry','Contribute innovative ideas about security frameworks'],donts:['Don\'t oversell without clear product-market alignment','Avoid scheduling without integration into existing long-term priorities','Ignore new/unfulfilled/future risks of common security','Avoid jargon—he values thoughtful discussion over sales-speak']},
+recentNews:[{source:'Recent Activity',date:'Sept 5, 2025',title:'Featured in Cybersecurity Leadership Podcast',summary:'Discussed building security culture in entertainment industries and the importance of human-centric approaches.'},{source:'Company News',date:'June 2, 2025',title:'Warner Music Group Announces Strategic Technology Investment',summary:'Warner Music announced a $200M investment in digital infrastructure and security—tied to ongoing M&A activity.'},{source:'Industry Buzz',date:'April 15, 2025',title:'Speaking at RSA Conference 2025',summary:'Presented on "Zero-Trust in the Age of M&A" - drawing standing ovation for deep-dive on identity security best practices.'}],
+objections:[{number:1,objection:'We already have multiple security vendors. Why add another?',counter:'I completely understand—most enterprises do. What I\'m hearing from other entertainment CISOs is that their existing solutions weren\'t built for the complexity of M&A-driven expansion. You mentioned at the RSA Conference about challenges integrating identity management post-acquisition—this is precisely where we fit. We don\'t replace your existing security stack; we consolidate identity access management so your current investments work better together. Would it be worth a quick comparison to see if this addresses a gap?',whyWorks:['Validates his concerns (reduces defensiveness)','Uses peer-to-peer positioning (other CISOs)','Addresses his ACTUAL pain points (M&A complexity)','Establishes them as complements, not competition','Ask permission vs. assumption (low-pressure close)'],cialdini:CialdiniPrinciples.SOCIAL_PROOF},{number:2,objection:'We need to see detailed compliance documentation before proceeding',counter:'Absolutely—that\'s critical in your industry. I completely understand that compliance is non-negotiable in entertainment, especially with GDPR and data sovereignty concerns across your global operations. We recently worked with Universal Music on similar concerns. I can fast-track our compliance package to your team this week, including SOC 2, ISO 27001, and specific documentation for entertainment industry requirements. Would that help us move forward with the technical evaluation?',whyWorks:['Immediately agrees and validates concerns','Demonstrates deep understanding of his industry','Provides social proof (Universal Music)','Commits to specific action and timeline','Easy path to next steps'],cialdini:CialdiniPrinciples.AUTHORITY}],
+timing:{bestTimes:['Monday, Tuesday, or Thursday - 9:00-11:00 EST','Avoids Friday afternoon (travels frequently)','Posts on LinkedIn 8:00-9:00 AM EST—likely checking email then','Responds promptly when aligned with strategic initiatives'],tactics:['Reference recent conference speaking','Use his own terminology back (e.g. "human-centric design")','Share complimentary industry report upfront (value first)','Mention peer companies (e.g., Universal, Sony Music)']},
+actionRecommendation:'Lead with Brian\'s RSA Conference talk and his focus on M&A security challenges. Reference the $200M Warner Music tech investment to establish budget availability. Use social proof from Universal Music\'s adoption, and demonstrate deep understanding of entertainment industry compliance needs. Propose a 20-minute call to explore identity consolidation across his expanding portfolio.'
+};
+const MOCK_PRODUCT = {
+  name: 'SecureIdentity Platform',
+  data: {
+    features: ['Cloud-based identity management platform', 'Single sign-on (SSO) across all applications', 'Multi-factor authentication (MFA)'],
+    painPoints: ['Emphasize technical credibility and industry examples', 'Client challenge', 'Client challenge'],
+    valueProps: {time: '15-20 hours saved per week per IT administrator', cost: '$200K-$400K annual cost reduction through automation', risk: '95% reduction in unauthorized access incidents'},
+    socialProof: ['Universal Music Group', 'Sony Entertainment', 'Spotify'],
+    differentiators: ['Specific Playbooks for M&A Integration', 'Entertainment Industry Compliance Templates']
+  }
+};
+const ProductModal=({onClose,onSave})=>{const[step,setStep]=useState('input');const[productName,setProductName]=useState('');const[productDesc,setProductDesc]=useState('');const[uploading,setUploading]=useState(false);const[extractedData,setExtractedData]=useState(null);const handleFileUpload=e=>{const file=e.target.files[0];if(file){setUploading(true);setTimeout(()=>{const mockExtraction={features:['Cloud-based identity management platform','Single sign-on (SSO) across all applications','Multi-factor authentication (MFA)','Automated compliance reporting (SOC 2, ISO 27001)','Real-time security analytics dashboard','Seamless API integrations with 100+ tools'],painPoints:['Eliminates password reset tickets - reduces IT workload by 80%','Removes security silos across departments and subsidiaries','Ensures regulatory compliance with minimal manual effort','Prevents unauthorized access and data breaches'],valueProps:{time:'15-20 hours saved per week per IT administrator',cost:'$200K-$400K annual cost reduction through automation',risk:'95% reduction in unauthorized access incidents'},socialProof:['Transformed our security posture overnight - CISO, Fortune 500 Retail','Cut our compliance prep time from weeks to days - Director of IT, Healthcare','Best identity solution we\'ve implemented in 10 years - VP Security, Financial Services'],differentiators:['Purpose-built for M&A scenarios and multi-entity organizations','Entertainment industry expertise with proven track record','Fastest implementation in the market - 6 weeks vs 6 months','Only solution with built-in acquisition integration playbooks']};setExtractedData(mockExtraction);setUploading(false);setStep('extracted')},2500)}};const handleManualSave=()=>{if(productDesc.trim()){const features=productDesc.split('\n').filter(line=>line.trim()).map(line=>line.replace(/^[•\-\*]\s*/,'').trim());setExtractedData({features:features,painPoints:['Addresses key customer challenges'],valueProps:{time:'Significant time savings',cost:'Cost reduction',risk:'Risk mitigation'},socialProof:['Trusted by leading companies'],differentiators:['Unique value proposition']});setStep('extracted')}};const handleSaveProduct=()=>{onSave({name:productName||'My Product',data:extractedData});onClose()};return(<div className="modal-overlay"onClick={onClose}><div className="modal product-modal"onClick={e=>e.stopPropagation()}>{step==='input'&&(<><h2>📦 Your Product/Service</h2><p>Help us understand what you're selling so we can show product fit analysis</p><div className="product-input-section"><label className="product-input-label">Product/Service Name</label><input type="text"className="product-text-input"placeholder="e.g., SecureIdentity Platform, Sales Consulting Services"value={productName}onChange={e=>setProductName(e.target.value)}/></div><div className="product-input-section"><label className="product-input-label">📄 Upload Product Material (AI will extract details)</label><div className="file-upload"onClick={()=>document.getElementById('productFile').click()}><div className="upload-icon">📤</div><div className="upload-text">Drop your brochure, deck, or PDF here</div><div className="upload-subtext">AI will extract features, benefits, and value props</div><input id="productFile"type="file"accept=".pdf,.doc,.docx,.ppt,.pptx"style={{display:'none'}}onChange={handleFileUpload}/></div></div><div style={{textAlign:'center',margin:'1.5rem 0',color:'#999',fontWeight:'600',fontSize:'.9rem'}}>OR ENTER MANUALLY</div><div className="product-input-section"><label className="product-input-label">Key Features & Benefits (one per line)</label><textarea className="product-textarea"placeholder={"• Automates workflow processes\n• Reduces operational costs by 40%\n• Cloud-based for easy access\n• Integrates with existing tools"}value={productDesc}onChange={e=>setProductDesc(e.target.value)}/></div><div className="modal-actions"><button className="modal-btn modal-btn-secondary"onClick={onClose}>Skip for Now</button><button className="modal-btn modal-btn-primary"onClick={handleManualSave}disabled={!productDesc.trim()&&!productName.trim()}>Continue</button></div></>)}{uploading&&(<><h2>🤖 AI Analyzing Document...</h2><p>Extracting product features, value propositions, and key benefits</p><div style={{textAlign:'center',padding:'3rem'}}><div style={{fontSize:'4rem',marginBottom:'1rem'}}>📄</div><div className="progress-bar-container"style={{maxWidth:'400px',margin:'0 auto'}}><div className="progress-bar"style={{width:'100%',animation:'loadingProgress 2.5s ease-in-out'}}></div></div><div style={{marginTop:'1.5rem',color:'#FFD54F',fontWeight:'700'}}>Analyzing content with Vision AI...</div></div></>)}{step==='extracted'&&extractedData&&(<><h2>✅ Product Information Extracted</h2><p>Review and edit the extracted information</p><div className="extraction-result"><div className="extraction-header"><span style={{fontSize:'1.5rem'}}>🤖</span>AI Extraction Complete</div><div className="extraction-section"><div className="extraction-section-title">📌 Key Features Detected</div><ul className="extraction-list">{extractedData.features.map((f,i)=><li key={i}>{f}</li>)}</ul></div><div className="extraction-section"><div className="extraction-section-title">💡 Pain Points Solved</div><ul className="extraction-list">{extractedData.painPoints.map((p,i)=><li key={i}>{p}</li>)}</ul></div><div className="extraction-section"><div className="extraction-section-title">💰 Value Propositions</div><div className="extraction-value"><strong>Time Savings:</strong> {extractedData.valueProps.time}</div><div className="extraction-value"><strong>Cost Impact:</strong> {extractedData.valueProps.cost}</div><div className="extraction-value"><strong>Risk Mitigation:</strong> {extractedData.valueProps.risk}</div></div><div className="extraction-section"><div className="extraction-section-title">🏆 Social Proof Found</div><ul className="extraction-list">{extractedData.socialProof.map((s,i)=><li key={i}>{s}</li>)}</ul></div></div><div className="modal-actions"><button className="modal-btn modal-btn-secondary"onClick={()=>setStep('input')}>← Edit</button><button className="modal-btn modal-btn-primary"onClick={handleSaveProduct}>✓ Save & Continue</button></div></>)}</div></div>)};const OCRModal=({onClose,onExtract})=>{const[imageData,setImageData]=useState(null);const[processing,setProcessing]=useState(false);const handleFileUpload=e=>{const file=e.target.files[0];if(file){const reader=new FileReader();reader.onload=event=>{setImageData(event.target.result);setProcessing(true);setTimeout(()=>{onExtract({name:'Sarah Chen',title:'Chief Technology Officer',company:'TechCorp Industries',email:'sarah.chen@techcorp.com',phone:'+1 (555) 123-4567'})},2000)};reader.readAsDataURL(file)}};return(<div className="modal-overlay"onClick={onClose}><div className="modal"onClick={e=>e.stopPropagation()}>{!processing?(<><h2>📸 OCR Business Card</h2><p>Extract contact information from a business card using AI vision</p><div className="file-upload"onClick={()=>document.getElementById('fileInput').click()}><div className="upload-icon">📤</div><div className="upload-text">Upload Business Card Image</div><input id="fileInput"type="file"accept="image/*"style={{display:'none'}}onChange={handleFileUpload}/></div><div className="modal-actions"><button className="modal-btn modal-btn-secondary"onClick={onClose}>Cancel</button></div></>):(<><h2>🔍 Processing</h2><p>Extracting contact information...</p>{imageData&&<img src={imageData}alt="Card"style={{width:'100%',borderRadius:'16px',margin:'1rem 0'}}/>}<div style={{textAlign:'center',padding:'2rem'}}><div style={{fontSize:'3rem'}}>⚡</div><div style={{marginTop:'1rem',color:'#FFD54F',fontWeight:'700'}}>Analyzing with Vision AI...</div></div></>)}</div></div>)};
+const CRMModal=({onClose,onLoadData})=>{const handleFileUpload=e=>{const file=e.target.files[0];if(file){setTimeout(()=>{onLoadData({lastMeeting:'September 15, 2024',topics:['Q3 Security Review','Budget Discussion','Zero-Trust Implementation'],nextSteps:['Follow up on pricing proposal','Schedule technical demo','Connect with IT team'],notes:'Client expressed concern about integration complexity. Interested in case studies from similar companies.'})},1500)}};const handleCRMConnect=crm=>{setTimeout(()=>{onLoadData({lastMeeting:'September 15, 2024',topics:['Q3 Security Review','Budget Discussion','Zero-Trust Implementation'],nextSteps:['Follow up on pricing proposal','Schedule technical demo','Connect with IT team'],notes:'Client expressed concern about integration complexity. Interested in case studies from similar companies.',crm:crm})},1500)};return(<div className="modal-overlay"onClick={onClose}><div className="modal"onClick={e=>e.stopPropagation()}><h2>📋 Previous Meeting Data</h2><p>Import previous meeting notes and conversation history</p><div style={{marginTop:'2rem'}}><div className="file-upload"onClick={()=>document.getElementById('meetingFile').click()}><div className="upload-icon">📄</div><div className="upload-text">Upload Meeting Notes</div><input id="meetingFile"type="file"accept=".txt,.doc,.docx,.pdf"style={{display:'none'}}onChange={handleFileUpload}/></div><div style={{textAlign:'center',margin:'1.5rem 0',color:'#999',fontWeight:'600'}}>OR</div><div style={{display:'grid',gridTemplateColumns:'repeat(2, 1fr)',gap:'1rem'}}><button className="modal-btn modal-btn-secondary"onClick={()=>handleCRMConnect('Salesforce')}>☁️ Salesforce</button><button className="modal-btn modal-btn-secondary"onClick={()=>handleCRMConnect('HubSpot')}>🟠 HubSpot</button></div></div><div className="modal-actions"><button className="modal-btn modal-btn-secondary"onClick={onClose}>Skip</button></div></div></div>)};
+const LoadingScreen=({prospectName})=>{const[progress,setProgress]=useState(0);const[currentStep,setCurrentStep]=useState(0);const steps=[{icon:'🔍',label:'Searching LinkedIn profile...',duration:1500},{icon:'📰',label:'Aggregating recent news & activity...',duration:2000},{icon:'🧠',label:'AI analyzing communication patterns...',duration:2500},{icon:'⚔️',label:'Applying Cialdini\'s persuasion principles...',duration:1500}];const facts=['Sales reps spend an average of 25 minutes researching each prospect. Magic Carpet does it in 60 seconds with better results.','Dr. Robert Cialdini\'s research shows that using persuasion principles ethically can increase sales effectiveness by up to 300%.','73% of prospects say the sales rep\'s knowledge of their company is the most important factor in their decision to engage.','Personalized emails have 6X higher transaction rates than generic outreach messages.','The average person\'s attention span is 8 seconds - that\'s why your first line matters so much!'];const[currentFact]=useState(facts[Math.floor(Math.random()*facts.length)]);useEffect(()=>{const totalDuration=steps.reduce((sum,step)=>sum+step.duration,0);let elapsed=0;const interval=setInterval(()=>{elapsed+=50;const currentProgress=Math.min((elapsed/totalDuration)*100,100);setProgress(currentProgress);let cumulative=0;for(let i=0;i<steps.length;i++){cumulative+=steps[i].duration;if(elapsed<cumulative){if(currentStep!==i)setCurrentStep(i);break}}},50);return()=>clearInterval(interval)},[]);const getStepStatus=(index)=>{if(index<currentStep)return'complete';if(index===currentStep)return'active';return'pending'};return(<div className="loading-screen gradient-bg"><div className="loading-box"><div style={{textAlign:'center',marginBottom:'2.5rem'}}><div style={{width:'80px',height:'80px',margin:'0 auto 1.5rem',borderRadius:'20px',background:'linear-gradient(135deg,#FFD54F,#FFC107)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'2.5rem'}}>⚡</div><h2 style={{fontSize:'2rem',fontWeight:'700',marginBottom:'.5rem'}}>Generating Intelligence Brief</h2><p style={{color:'#666',fontSize:'1.05rem'}}>Analyzing {prospectName}\'s profile...</p></div><div style={{marginBottom:'2rem'}}>{steps.map((step,i)=>(<div key={i}className={`loading-step ${getStepStatus(i)}`}><div className={`step-icon-loading ${getStepStatus(i)}`}>{step.icon}</div><div className={`step-label ${getStepStatus(i)==='pending'?'pending':''}`}>{step.label}</div><div className={`step-status ${getStepStatus(i)}`}>{getStepStatus(i)==='complete'?'✓ Complete':getStepStatus(i)==='active'?'In progress':''}</div></div>))}</div><div className="progress-bar-container"><div className="progress-bar"style={{width:`${progress}%`}}></div></div><div style={{textAlign:'center',fontWeight:'700',color:'#FFD54F',fontSize:'1.1rem',marginBottom:'1rem'}}>{Math.round(progress)}% Complete</div><div className="did-you-know"><div className="did-you-know-title"><span style={{fontSize:'1.5rem'}}>💡</span>Did You Know?</div><div className="did-you-know-text">{currentFact}</div></div></div></div>)};
+const Dashboard=({data,resetDemo,meetingData,productData})=>{const[observations,setObservations]=useState([]);const[currentObservation,setCurrentObservation]=useState('');const[selectedFramework,setSelectedFramework]=useState('SPIN');const[currentStarters,setCurrentStarters]=useState(FrameworkStarters.SPIN);const[listeningTo,setListeningTo]=useState(null);const displayProduct = productData || MOCK_PRODUCT;const addObservation=()=>{if(currentObservation.trim()){setObservations([...observations,{text:currentObservation,timestamp:new Date().toLocaleString()}]);setCurrentObservation('')}};const handleListen=index=>{if(listeningTo===index){setListeningTo(null);if(window.speechSynthesis){window.speechSynthesis.cancel()}}else{setListeningTo(index);if(window.speechSynthesis){const utterance=new SpeechSynthesisUtterance(data.conversationStarters[index].text);utterance.rate=0.9;utterance.pitch=1;utterance.onend=()=>setListeningTo(null);window.speechSynthesis.speak(utterance)}}};const generatePDF=()=>{const{jsPDF}=window.jspdf;const doc=new jsPDF();doc.setFillColor(255,140,66);doc.rect(0,0,210,40,'F');doc.setTextColor(255,255,255);doc.setFontSize(24);doc.setFont(undefined,'bold');doc.text('Sales Proposal',20,25);doc.setTextColor(0,0,0);doc.setFontSize(16);doc.text(`Proposal for ${data.prospect.name}`,20,55);doc.setFontSize(12);doc.setFont(undefined,'normal');doc.text(`${data.prospect.title} at ${data.prospect.company}`,20,62);doc.text(`Generated: ${new Date().toLocaleDateString()}`,20,69);let yPos=85;if(meetingData){doc.setFontSize(14);doc.setFont(undefined,'bold');doc.text('Previous Meeting Context',20,yPos);yPos+=8;doc.setFontSize(11);doc.setFont(undefined,'normal');doc.text(`Last Meeting: ${meetingData.lastMeeting}`,25,yPos);yPos+=6;doc.text(`Topics: ${meetingData.topics.join(', ')}`,25,yPos);yPos+=15}if(observations.length>0){if(yPos>240){doc.addPage();yPos=20}doc.setFontSize(14);doc.setFont(undefined,'bold');doc.text('Client Observations',20,yPos);yPos+=8;doc.setFontSize(11);doc.setFont(undefined,'normal');observations.forEach((obs,index)=>{if(yPos>270){doc.addPage();yPos=20}const lines=doc.splitTextToSize(`${index+1}. ${obs.text}`,160);doc.text(lines,25,yPos);yPos+=(lines.length*6)+4});yPos+=10}if(yPos>240){doc.addPage();yPos=20}doc.setFontSize(14);doc.setFont(undefined,'bold');doc.text('Strategic Recommendations',20,yPos);yPos+=10;doc.setFontSize(11);doc.setFont(undefined,'normal');const recLines=doc.splitTextToSize(data.actionRecommendation,160);doc.text(recLines,25,yPos);const pageCount=doc.internal.getNumberOfPages();for(let i=1;i<=pageCount;i++){doc.setPage(i);doc.setFontSize(10);doc.setTextColor(150);doc.text(`Magic Carpet | Page ${i} of ${pageCount}`,105,285,{align:'center'})}doc.save(`Proposal_${data.prospect.name.replace(' ','_')}_${new Date().toISOString().split('T')[0]}.pdf`)};return(<div><div className="nav"><div className="logo"><span style={{fontSize:'2.5rem',marginRight:'.5rem'}}>🧞‍♂️</span><span className="logo-text">Magic Carpet</span></div><button className="btn"onClick={resetDemo}>← Back</button></div><div className="container"><div className="header-section"><div className="profile-top"><div><div className="profile-avatar">BD</div><h1 className="profile-name">{data.prospect.name}</h1><div className="profile-title">{data.prospect.title}</div><div className="meta-items"><div className="meta-item"><span style={{color:'#FFD54F'}}>🏢</span>{data.prospect.company}</div><div className="meta-item"><span style={{color:'#FFD54F'}}>📍</span>{data.prospect.location}</div><div className="meta-item"><span style={{color:'#FFD54F'}}>⏱️</span>{data.prospect.tenure}</div></div></div><div style={{textAlign:'right',color:'#999',fontSize:'.9rem'}}>Generated<br/>Oct 7, 2025<br/>10:45 AM</div></div></div>{meetingData&&(<div style={{background:'rgba(236,253,245,.6)',border:'2px solid rgba(16,185,129,.2)',borderRadius:'16px',padding:'1.5rem',marginBottom:'1.5rem'}}><div style={{display:'flex',alignItems:'center',gap:'.75rem',marginBottom:'1rem'}}><span style={{fontSize:'1.5rem'}}>📋</span><h3 style={{fontWeight:'700',fontSize:'1.1rem'}}>Previous Meeting Context</h3></div><div style={{background:'white',padding:'1rem',borderRadius:'12px',marginBottom:'.75rem',borderLeft:'3px solid #10b981'}}><div style={{fontSize:'.8rem',fontWeight:'700',color:'#10b981',marginBottom:'.5rem'}}>Last Meeting</div><div>{meetingData.lastMeeting}</div></div><div style={{background:'white',padding:'1rem',borderRadius:'12px',marginBottom:'.75rem',borderLeft:'3px solid #10b981'}}><div style={{fontSize:'.8rem',fontWeight:'700',color:'#10b981',marginBottom:'.5rem'}}>Topics</div><div>{meetingData.topics.join(', ')}</div></div><div style={{background:'white',padding:'1rem',borderRadius:'12px',borderLeft:'3px solid #10b981'}}><div style={{fontSize:'.8rem',fontWeight:'700',color:'#10b981',marginBottom:'.5rem'}}>Notes</div><div>{meetingData.notes}</div></div></div>)}<div className="two-col"><div className="score-card"><div style={{fontWeight:'600',marginBottom:'1.5rem',display:'flex',alignItems:'center',gap:'.5rem'}}>⚡ Warm Call Score</div><div className="reactor-container"><div className="reactor-ring"></div><div className="reactor-ring-2"></div><div className="reactor-inner"><div className="score-value-glow">{data.warmCallScore}</div><div className="score-max">/100</div></div></div><div className="score-factors"><div className="score-factor"><span>Recent relevant activity</span><span>+18</span></div><div className="score-factor"><span>High LinkedIn engagement</span><span>+15</span></div><div className="score-factor"><span>Company in growth phase</span><span>+22</span></div></div><div style={{background:'rgba(255,200,100,.2)',padding:'1rem',borderRadius:'12px',marginTop:'1.5rem'}}><strong style={{display:'block',marginBottom:'.5rem',fontSize:'.85rem'}}>💡 Recommendation</strong><div style={{fontSize:'.9rem',lineHeight:'1.5'}}>Strong timing. Lead with his recent conference talk and reference peer successes.</div></div></div><div className="card"><div className="card-header"><span style={{fontSize:'1.5rem'}}>👤</span><h3 className="card-title">Profile Summary</h3></div><div className="summary-section"><div className="summary-label">Current Role</div><div className="summary-value">{data.profileSummary.currentRole}</div></div><div className="summary-section"><div className="summary-label">Tenure</div><div className="summary-value">{data.profileSummary.tenure}</div></div><div className="summary-section"><div className="summary-label">Previous Experience</div><ul className="summary-list">{data.profileSummary.previousExperience.map((exp,i)=>(<li key={i}>{exp}</li>))}</ul></div><div className="summary-section"><div className="summary-label">LinkedIn Activity (Last 30 Days)</div><div className="stats-grid"><div className="stat-box"><span className="stat-box-value">{data.profileSummary.linkedinActivity.posts}</span><span className="stat-box-label">Posts / Articles</span></div><div className="stat-box"><span className="stat-box-value">{data.profileSummary.linkedinActivity.engagement}</span><span className="stat-box-label">New Connections</span></div></div></div><div className="summary-section"><div className="summary-label">Top Topics</div><div className="topic-tags">{data.profileSummary.topTopics.map((topic,i)=>(<span key={i}className="topic-tag">{topic}</span>))}</div></div><div className="recent-post"><div className="post-label">Recent Post</div><div className="post-text">"{data.recentPost}"</div></div></div></div><div className="section"><div className="section-header"><span className="section-icon">📰</span><h2 className="section-title">Recent News & Context</h2></div>{data.recentNews.map((news,index)=>(<div className="news-item"key={index}><div className="news-header"><span className="news-source">{news.source}</span><span className="news-date">{news.date}</span></div><div className="news-title">{news.title}</div><div className="news-summary">{news.summary}</div></div>))}</div><div className="product-fit-section">{displayProduct&&(<><div className="section-header"><span className="section-icon">🎯</span><h2 className="section-title">Product/Solution Fit Analysis</h2></div><div className="fit-score-container"><div className="fit-score-value-lg">94</div><div className="fit-score-label">Product Fit Score</div><div className="fit-stars">⭐⭐⭐⭐⭐</div><div className="fit-match-text">Excellent Match</div></div><div className="product-fit-grid"><div className="fit-col-card"><div className="fit-col-header"><span style={{color: '#10b981'}}>✅</span>Pain Point → Solution Mapping</div>{displayProduct.data.features.slice(0,3).map((feature,i)=>(<div className="mapping-item"key={i}><div className="mapping-bracket"></div><div className="mapping-content"><div className="mapping-left">{displayProduct.data.painPoints[i]}</div><div className="mapping-arrow">→</div><div className="mapping-right">{feature}</div></div></div>))}</div><div className="fit-col-card"><div className="fit-col-header"><span>💰</span>Value for {data.prospect.company}</div><div className="value-item"><span className="value-label">Time Savings:</span><div className="value-text">{displayProduct.data.valueProps.time}</div></div><div className="value-item"><span className="value-label">Cost Impact:</span><div className="value-text">{displayProduct.data.valueProps.cost}</div></div><div className="value-item"><span className="value-label">Risk Reduction:</span><div className="value-text">{displayProduct.data.valueProps.risk}</div></div></div></div></>)}{!displayProduct&&(<div style={{textAlign:'center',padding:'3rem'}}><div style={{fontSize:'3rem',marginBottom:'1rem'}}>📦</div><div style={{color:'#666',fontSize:'1.1rem',marginBottom:'1.5rem'}}>No product configured yet</div><button className="btn btn-primary"onClick={()=>window.location.reload()}>← Setup Your Product</button></div>)}</div><div className="section"><div className="section-header"><span className="section-icon">🧠</span><h2 className="section-title">Psychology & Approach Strategy</h2></div><div className="approach-tabs"><div className="approach-tab active">Personal attributes</div><div className="approach-tab">Identity & management</div><div className="approach-tab">Security team-alignment</div><div className="approach-tab">Confidence-excellence</div></div><div className="approach-grid"><div className="dos-section"><div className="dos-donts-header">✓ DO's</div><ul className="dos-donts-list">{data.psychologyApproach.dos.map((item,i)=>(<li key={i}>{item}</li>))}</ul></div><div className="donts-section"><div className="dos-donts-header">✗ DON'Ts</div><ul className="dos-donts-list">{data.psychologyApproach.donts.map((item,i)=>(<li key={i}>{item}</li>))}</ul></div></div></div><div className="section"><div className="section-header"><span className="section-icon">💬</span><h2 className="section-title">Conversation Starters</h2></div><div className="framework-selector"><span style={{fontWeight:'600',color:'#666'}}>Sales Framework:</span><select className="framework-dropdown"value={selectedFramework}onChange={e=>{setSelectedFramework(e.target.value);setCurrentStarters(FrameworkStarters[e.target.value]||FrameworkStarters.SPIN)}}>{Object.keys(SalesFrameworks).map(key=>(<option key={key}value={key}>{SalesFrameworks[key].name}</option>))}</select></div>{currentStarters.map((starter,index)=>(<div className="starter-card"key={index}><div className="starter-header"><div className="starter-label">{starter.label}</div><button className="listen-btn"onClick={()=>handleListen(index)}>{listeningTo===index?'⏸️ Stop':'🔊 Listen'}</button></div><div className="starter-text">"{starter.text}"</div><div className="why-works"><div className="why-label">Why This Works:</div><ul className="why-list">{starter.why.map((reason,i)=>(<li key={i}>{reason}</li>))}</ul></div><span className="cialdini-tag">✨ {starter.cialdini}</span></div>))}</div><div className="section"><div className="section-header"><span className="section-icon">⚔️</span><h2 className="section-title">War-Gaming: Predicted Objections & Counters</h2></div>{data.objections.map((obj,index)=>(<div className="objection-card"key={index}><div className="obj-header"><div className="obj-number">Objection {obj.number}</div><div style={{fontSize:'.85rem',color:'#999',fontWeight:'600'}}>80% likely</div></div><div className="obj-title">"{obj.objection}"</div><div className="counter-section"><div className="counter-label">💡 Your Counter:</div><div className="counter-text">"{obj.counter}"</div></div><div className="why-works"><div className="why-label">Why This Works:</div><ul className="why-list">{obj.whyWorks.map((reason,i)=>(<li key={i}>{reason}</li>))}</ul></div><span className="cialdini-tag">✨ {obj.cialdini}</span></div>))}</div><div className="section"><div className="section-header"><span className="section-icon">⏰</span><h2 className="section-title">Optimal Timing & Tactics</h2></div><div className="timing-grid"><div className="timing-card"><div className="timing-icon">📅</div><div className="timing-title">Best Times to Call</div><ul className="timing-list">{data.timing.bestTimes.map((time,i)=>(<li key={i}>{time}</li>))}</ul></div><div className="timing-card"><div className="timing-icon">🎯</div><div className="timing-title">Winning Tactics</div><ul className="timing-list">{data.timing.tactics.map((tactic,i)=>(<li key={i}>{tactic}</li>))}</ul></div></div></div><div className="action-box"><div className="action-title"><span style={{fontSize:'2rem'}}>✨</span>Action Recommendation</div><div className="action-content">{data.actionRecommendation}</div><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:'1rem'}}><button className="btn"style={{background:'white',color:'#0072B5',display:'flex',alignItems:'center',justifyContent:'center',gap:'.5rem'}}onClick={()=>{const startDate=new Date();startDate.setDate(startDate.getDate()+1);startDate.setHours(10,0,0);const endDate=new Date(startDate);endDate.setHours(10,30,0);const formatDate=d=>{const year=d.getFullYear();const month=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');const hours=String(d.getHours()).padStart(2,'0');const minutes=String(d.getMinutes()).padStart(2,'0');const seconds=String(d.getSeconds()).padStart(2,'0');return`${year}${month}${day}T${hours}${minutes}${seconds}`};const title=encodeURIComponent(`Follow up call - ${data.prospect.name}`);const details=encodeURIComponent(`Call ${data.prospect.name} at ${data.prospect.company}\n\nTalking points:\n- Reference RSA Conference presentation\n- Discuss M&A security challenges\n- Propose 20-minute discovery call\n\nWarm Call Score: ${data.warmCallScore}/100`);const location=encodeURIComponent('Phone Call');const calendarUrl=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${formatDate(startDate)}/${formatDate(endDate)}&details=${details}&location=${location}`;window.open(calendarUrl,'_blank')}}>📅 Schedule Google Calendar</button><button className="btn"style={{background:'#25D366',color:'white',display:'flex',alignItems:'center',justifyContent:'center',gap:'.5rem'}}onClick={()=>{const message=encodeURIComponent(`Hi ${data.prospect.name}, this is regarding our discussion about security solutions for ${data.prospect.company}. Based on your recent work on M&A security challenges, I believe we have some valuable insights to share. Would you be available for a brief 20-minute call next week?`);const whatsappUrl=`https://wa.me/?text=${message}`;window.open(whatsappUrl,'_blank')}}>💬 Share via WhatsApp</button><button className="btn"style={{background:'white',color:'#0072B5',display:'flex',alignItems:'center',justifyContent:'center',gap:'.5rem'}}>📧 Email Sequence</button><button className="btn"style={{background:'white',color:'#0072B5',display:'flex',alignItems:'center',justifyContent:'center',gap:'.5rem'}}>📋 Copy to CRM</button></div></div><div className="obs-section"><div className="section-header"><span className="section-icon">📝</span><h2 className="section-title">Live Client Observations</h2></div><p style={{color:'#666',marginBottom:'1.5rem'}}>Record real-time observations during your conversation</p><textarea className="obs-input"placeholder="Type client observations here..."value={currentObservation}onChange={e=>setCurrentObservation(e.target.value)}onKeyPress={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addObservation()}}}/><button className="add-obs-btn"onClick={addObservation}>➕ Add Observation</button>{observations.length>0&&(<div className="obs-list"><h4 style={{marginBottom:'1rem',fontWeight:'700'}}>Recorded Observations ({observations.length})</h4>{observations.map((obs,index)=>(<div className="obs-item"key={index}><div className="obs-time">{obs.timestamp}</div><div className="obs-text">{obs.text}</div></div>))}</div>)}<button className="pdf-btn"onClick={generatePDF}>📄 Generate Proposal PDF</button><p style={{textAlign:'center',color:'#666',marginTop:'1rem',fontSize:'.9rem'}}>PDF includes all context, observations, and recommendations</p></div><div style={{background:'linear-gradient(135deg,#111,#050505)',padding:'2rem',textAlign:'center',color:'#666',fontSize:'.9rem',borderTop:'1px solid rgba(255,255,255,0.05)',marginTop:'3rem'}}>© 2025 <strong style={{color:'#FFD54F'}}>Magic Carpet</strong> by <strong>Inder Sethi</strong>. All rights reserved.</div></div></div>)};
+const LandingPage=({startDemo})=>{const[prospect,setProspect]=useState('');const[showOCRModal,setShowOCRModal]=useState(false);const[showCRMModal,setShowCRMModal]=useState(false);const[showProductModal,setShowProductModal]=useState(false);const[ocrData,setOcrData]=useState(null);const[meetingData,setMeetingData]=useState(null);const[productData,setProductData]=useState(null);const handleProductSave=data=>{setProductData(data);setShowProductModal(false)};const handlePreset=name=>{setProspect(name);setShowCRMModal(true)};const handleOCRExtract=data=>{setOcrData(data);setProspect(data.name);setShowOCRModal(false);setTimeout(()=>{setShowCRMModal(true),300})};const handleCRMData=data=>{setMeetingData(data);setShowCRMModal(false);setTimeout(()=>{if(ocrData){startDemo(ocrData.name,data,productData)}else{startDemo(prospect||'Brian DiPietro',data,productData)}},300)};return(<div className="gradient-bg"style={{minHeight:'100vh'}}><div className="nav"><div className="logo"><span style={{fontSize:'2.5rem',marginRight:'.5rem'}}>🧞‍♂️</span><span className="logo-text">Magic Carpet</span></div><button className="btn">Sign In</button></div><div className="hero"><div style={{display:'inline-block',padding:'.6rem 1.25rem',background:'rgba(255,213,79,.15)',color:'#FFD54F',borderRadius:'999px',fontSize:'.875rem',fontWeight:'600',marginBottom:'2rem',border:'1px solid rgba(255,213,79,.25)'}}>✨ AI-Powered Sales Intelligence with Cialdini's Principles</div><h1>Turn Every Cold Call Into a<br/><span style={{background:'linear-gradient(120deg, #FFD54F 0%, #FFF8E1 50%, #B8860B 100%)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',fontWeight:'700'}}>Persuasive Conversation</span></h1><p>AI-powered intelligence briefs that apply proven persuasion principles. <strong>3-5X higher connect rates</strong> in 60 seconds.</p><div style={{maxWidth:'900px',margin:'2.5rem auto 2rem',background:'linear-gradient(135deg,#111,#0a0a0a)',padding:'2rem',borderRadius:'24px',border:'1px solid #FFD54F',boxShadow:'0 12px 35px rgba(255,213,79,.15)',position:'relative'}}><div style={{display:'flex',alignItems:'center',gap:'1.5rem',flexWrap:'wrap',justifyContent:'space-between'}}><div style={{display:'flex',alignItems:'center',gap:'1.25rem',flex:'1',minWidth:'280px'}}><div style={{fontSize:'4rem',lineHeight:'1'}}>📦</div><div><div style={{color:'#FFD54F',fontWeight:'800',fontSize:'1.3rem',marginBottom:'.5rem',letterSpacing:'-.02em'}}>First time? Setup your product!</div><div style={{color:'#DDD',fontSize:'1.05rem',opacity:'.95',lineHeight:'1.6'}}>Upload your brochure and AI will extract features automatically</div></div></div><button onClick={()=>setShowProductModal(true)}style={{background:'linear-gradient(135deg,#FFD54F,#FFC107)',color:'#000',border:'none',fontWeight:'800',fontSize:'1.15rem',padding:'1.2rem 2.75rem',borderRadius:'14px',cursor:'pointer',boxShadow:'0 6px 20px rgba(255,213,79,.2)',transition:'all .3s',whiteSpace:'nowrap'}}onMouseOver={e=>{e.currentTarget.style.transform='translateY(-3px)';e.currentTarget.style.boxShadow='0 10px 30px rgba(255,213,79,.4)'}}onMouseOut={e=>{e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow='0 6px 20px rgba(255,213,79,.2)'}}>Setup Now →</button></div></div><div style={{maxWidth:'900px',margin:'0 auto 3rem'}}><div className="search-box"><input className="search-input"value={prospect}onChange={e=>setProspect(e.target.value)}placeholder="Enter prospect name or company..."onKeyPress={e=>{if(e.key==='Enter'){setShowCRMModal(true)}}}/><button className="btn-reactor"onClick={()=>setShowCRMModal(true)}><span>See The Magic ✨</span></button></div><div style={{display:'flex',gap:'1rem',justifyContent:'center',marginTop:'1.5rem'}}><button className="btn"style={{background:'rgba(255,255,255,0.05)', color:'#fff', border:'1px solid rgba(255,255,255,0.1)'}}onClick={()=>setShowOCRModal(true)}>📸 Scan Business Card</button><button className="btn"style={{background:'rgba(255,255,255,0.05)', color:'#fff', border:'1px solid rgba(255,255,255,0.1)'}}onClick={()=>setShowCRMModal(true)}>📋 Load Meeting History</button></div>{productData&&<div style={{background:'rgba(16,185,129,.1)',border:'1px solid #10b981',borderRadius:'12px',padding:'1rem 1.5rem',marginTop:'1.5rem',textAlign:'center'}}><span style={{fontSize:'1.2rem',marginRight:'.5rem'}}>✅</span><strong style={{color:'#10b981'}}>Product Configured:</strong> <span style={{color:'#fff',fontWeight:'600'}}>{productData.name}</span><button onClick={()=>setShowProductModal(true)}style={{marginLeft:'1rem',padding:'.4rem 1rem',background:'transparent',border:'1px solid #10b981',borderRadius:'8px',color:'#10b981',cursor:'pointer',fontWeight:'600',fontSize:'.85rem'}}>Edit</button></div>}<div style={{display:'flex',gap:'.75rem',justifyContent:'center',marginTop:'1.5rem',flexWrap:'wrap'}}><button className="btn"style={{background:'rgba(255,213,79,.08)',border:'1px solid rgba(255,213,79,.2)', color:'#ccc'}}onClick={()=>handlePreset('Brian DiPietro')}>Try: Brian DiPietro, CISO @ Warner Music</button><button className="btn"style={{background:'rgba(255,213,79,.08)',border:'1px solid rgba(255,213,79,.2)', color:'#ccc'}}onClick={()=>handlePreset('Sarah Chen')}>Try: Sarah Chen, CTO @ TechCorp</button></div></div></div>{showOCRModal&&<OCRModal onClose={()=>setShowOCRModal(false)}onExtract={handleOCRExtract}/>}{showProductModal&&<ProductModal onClose={()=>setShowProductModal(false)}onSave={handleProductSave}/>}{showCRMModal&&<CRMModal onClose={()=>{setShowCRMModal(false);startDemo(prospect||'Brian DiPietro',null,productData)}}onLoadData={handleCRMData}/>}</div>)};
+const App=()=>{const[page,setPage]=useState('landing');const[prospectName,setProspectName]=useState('Brian DiPietro');const[meetingData,setMeetingData]=useState(null);const[productData,setProductData]=useState(null);const startDemo=(name,meeting,product)=>{setProspectName(name);setMeetingData(meeting);setProductData(product);setPage('loading');setTimeout(()=>{setPage('dashboard');window.scrollTo({top:0,behavior:'smooth'})},7500)};const resetDemo=()=>{setPage('landing');setMeetingData(null);window.scrollTo({top:0,behavior:'smooth'})};if(page==='landing')return<LandingPage startDemo={startDemo}/>;if(page==='loading')return<LoadingScreen prospectName={prospectName}/>;if(page==='dashboard')return<Dashboard data={MOCK_DATA}resetDemo={resetDemo}meetingData={meetingData}productData={productData}/>;return null};
+const container=document.getElementById('root');const root=ReactDOM.createRoot(container);root.render(<App/>);
+</script>
+</body>
+</html>
